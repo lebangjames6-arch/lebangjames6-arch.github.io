@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>潮退的时刻 · 黄昏海岸</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html,body{width:100%;height:100%;overflow:hidden;background:#14100d;}
+  body{font-family:"Noto Serif CJK SC","Songti SC",serif;}
+
+  .scene{position:fixed;inset:0;overflow:hidden;}
+
+  /* ===== 实拍视频层 ===== */
+  .video-wrap{position:absolute;inset:-3.5%;will-change:transform;}
+  .video-wrap video{
+    width:100%;height:100%;object-fit:cover;display:block;
+    filter:saturate(1.09) contrast(1.04) brightness(1.01);
+  }
+
+  /* ===== 调色层：把光线往“六点半”再推一点 ===== */
+  .grade{
+    position:absolute;inset:0;pointer-events:none;
+    background:
+      radial-gradient(120% 62% at 30% 58%, rgba(255,166,88,.14), rgba(255,166,88,0) 55%),
+      linear-gradient(180deg, rgba(24,16,40,.20) 0%, rgba(24,16,40,0) 26%, rgba(24,16,40,0) 78%, rgba(16,10,8,.28) 100%);
+    mix-blend-mode:normal;
+  }
+  /* 暗角 */
+  .vignette{
+    position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(115% 90% at 50% 46%, rgba(0,0,0,0) 58%, rgba(10,6,10,.38) 100%);
+  }
+  /* 胶片颗粒 */
+  .grain{
+    position:absolute;inset:-60px;pointer-events:none;opacity:.055;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E");
+    animation:grainShift 1.1s steps(4) infinite;
+  }
+  @keyframes grainShift{
+    0%{transform:translate(0,0);} 25%{transform:translate(-18px,10px);}
+    50%{transform:translate(12px,-14px);} 75%{transform:translate(-8px,-8px);}
+    100%{transform:translate(0,0);}
+  }
+
+  /* ===== 文案 ===== */
+  .caption{
+    position:absolute;left:6%;top:8%;z-index:5;color:#fbf2e4;will-change:transform;
+    text-shadow:0 1px 26px rgba(20,8,4,.55), 0 1px 3px rgba(20,8,4,.35);
+  }
+  .caption h1{
+    font-weight:600;font-size:clamp(30px,4.4vw,58px);line-height:1.12;letter-spacing:.04em;
+  }
+  .caption p{
+    margin-top:12px;font-size:clamp(12.5px,1.15vw,15.5px);letter-spacing:.14em;
+    color:rgba(251,242,228,.85);
+  }
+  .fade-in{opacity:0;}
+  .fade-in.ready{animation:fadeUp 1.4s ease-out .25s forwards;}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(12px);}to{opacity:1;transform:translateY(0);}}
+
+  /* ===== 声音开关 ===== */
+  .sound-btn{
+    position:absolute;right:22px;bottom:22px;z-index:6;
+    display:flex;align-items:center;gap:8px;
+    padding:9px 15px;border-radius:999px;cursor:pointer;
+    border:1px solid rgba(251,242,228,.35);
+    background:rgba(16,10,10,.32);backdrop-filter:blur(6px);
+    color:rgba(251,242,228,.92);font-family:inherit;font-size:13px;letter-spacing:.12em;
+    transition:background .3s,border-color .3s;
+  }
+  .sound-btn:hover{background:rgba(16,10,10,.5);}
+  .sound-btn .dot{width:7px;height:7px;border-radius:50%;background:rgba(251,242,228,.4);transition:background .3s;}
+  .sound-btn.on .dot{background:#ffb35c;box-shadow:0 0 8px rgba(255,179,92,.9);}
+
+  /* ===== 素材署名（CC BY 4.0 要求） ===== */
+  .credit{
+    position:absolute;left:18px;bottom:16px;z-index:5;
+    font-size:10.5px;letter-spacing:.06em;color:rgba(251,242,228,.5);
+    text-shadow:0 1px 6px rgba(0,0,0,.5);
+  }
+  .credit a{color:inherit;text-decoration:none;border-bottom:1px dotted rgba(251,242,228,.4);}
+
+  @media (prefers-reduced-motion:reduce){
+    .grain{animation:none;}
+    .fade-in{opacity:1;}
+  }
+</style>
+</head>
+<body>
+<div class="scene" id="scene">
+
+  <div class="video-wrap" id="videoWrap">
+    <video id="bgVideo" autoplay muted loop playsinline preload="auto" poster="coast-poster.jpg">
+      <source src="coast.mp4" type="video/mp4">
+    </video>
+  </div>
+
+  <div class="grade"></div>
+  <div class="vignette"></div>
+  <div class="grain"></div>
+
+  <div class="caption fade-in" id="caption">
+    <h1>潮退的时刻</h1>
+    <p>六点半的海，风停下来，只剩浪声。</p>
+  </div>
+
+  <div class="credit">实拍：<a href="https://commons.wikimedia.org/wiki/File:Sunset_in_Pantai_Kukup.webm" target="_blank" rel="noopener">Pantai Kukup 日落</a> · Joaquim Baeta · CC BY 4.0</div>
+
+  <button class="sound-btn" id="soundBtn" aria-pressed="false">
+    <span class="dot"></span><span id="soundLabel">浪声 · 关</span>
+  </button>
+
+  <audio id="surfAudio" src="coast-surf.m4a" loop preload="none"></audio>
+</div>
+
+<script>
+(function(){
+  'use strict';
+  var wrap = document.getElementById('videoWrap');
+  var caption = document.getElementById('caption');
+  var video = document.getElementById('bgVideo');
+
+  /* 视频兜底：自动播放被拦时点任意处开始 */
+  var p = video.play();
+  if (p && p.catch) p.catch(function(){
+    document.addEventListener('pointerdown', function once(){
+      video.play(); document.removeEventListener('pointerdown', once);
+    });
+  });
+
+  /* ===== 视差：视频层与文案层反向微移，慢速跟随 ===== */
+  var tx = 0, ty = 0, cx = 0, cy = 0;
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  window.addEventListener('pointermove', function(e){
+    tx = (e.clientX / window.innerWidth - .5);
+    ty = (e.clientY / window.innerHeight - .5);
+  }, {passive:true});
+  (function drift(){
+    cx += (tx - cx) * .035;
+    cy += (ty - cy) * .035;
+    if (!reduce) {
+      wrap.style.transform = 'translate(' + (cx * -13) + 'px,' + (cy * -8) + 'px)';
+      caption.style.transform = 'translate(' + (cx * 7) + 'px,' + (cy * 5) + 'px)';
+    }
+    requestAnimationFrame(drift);
+  })();
+
+  /* ===== 声音开关：默认关 ===== */
+  var btn = document.getElementById('soundBtn');
+  var label = document.getElementById('soundLabel');
+  var audio = document.getElementById('surfAudio');
+  btn.addEventListener('click', function(){
+    if (audio.paused) {
+      audio.volume = 0;
+      audio.play();
+      var v = 0;
+      var iv = setInterval(function(){ v += .08; if (v >= .9){ v = .9; clearInterval(iv); } audio.volume = v; }, 60);
+      btn.classList.add('on'); btn.setAttribute('aria-pressed','true'); label.textContent = '浪声 · 开';
+    } else {
+      var v2 = audio.volume;
+      var iv2 = setInterval(function(){ v2 -= .1; if (v2 <= 0){ v2 = 0; clearInterval(iv2); audio.pause(); } audio.volume = Math.max(v2, 0); }, 50);
+      btn.classList.remove('on'); btn.setAttribute('aria-pressed','false'); label.textContent = '浪声 · 关';
+    }
+  });
+
+  caption.classList.add('ready');
+})();
+</script>
+</body>
+</html>
